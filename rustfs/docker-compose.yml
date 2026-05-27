@@ -1,0 +1,58 @@
+services:
+  rustfs-perms-1:
+    image: alpine
+    user: root
+    volumes:
+      - data1:/fix_path
+    command: chown -R 10001:10001 /fix_path
+
+  rustfs-perms-2:
+    image: alpine
+    user: root
+    volumes:
+      - data2:/fix_path
+    command: chown -R 10001:10001 /fix_path
+
+  rustfs-1:
+    image: rustfs/rustfs:latest
+    container_name: rustfs-1
+    command: /data
+    ports:
+      - "9100:9000"
+      - "9101:9001"
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
+    volumes:
+      - data1:/data
+    depends_on:
+      rustfs-perms-1:
+        condition: service_completed_successfully
+    networks:
+      - rustfs-net
+
+  rustfs-2:
+    image: rustfs/rustfs:latest
+    container_name: rustfs-2
+    command: /data
+    ports:
+      - "9102:9000"
+      - "9103:9001"
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
+    volumes:
+      - data2:/data
+    depends_on:
+      rustfs-perms-2:
+        condition: service_completed_successfully
+    networks:
+      - rustfs-net
+
+volumes:
+  data1:
+  data2:
+
+networks:
+  rustfs-net:
+    driver: bridge
